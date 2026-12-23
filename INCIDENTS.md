@@ -37,3 +37,30 @@ After the fix: All 6 tests are passing now, and both permission issues are fixed
 
 tests 6, pass 6, fail 0
 ```
+
+
+## Problem 5: Notes on Every Lead Were Showing Empty
+
+How I found it: I opened a lead that already had notes, but the note text was not visible. Only the author's name and date were showing. After checking server/app.js and the migration file 003_notes_content.sql, I found that the old note data was not being copied properly.
+
+Cause: The migration was checking WHERE content IS NOT NULL, but the content column was newly created and empty. Because of this, the old text from the body column was never copied. The data was still present in the database, it was just not displayed.
+
+Test: I added a test in test/notes.test.js to check whether old notes keep their text after running the migrations. It also checks that existing content is not overwritten.
+
+Before the fix: The test was failing because the old note text was coming as null instead of 'Old note'.
+```
+✖ old notes keep their text after the migrations run
+  null !== 'Old note'
+
+tests 7, pass 6, fail 1
+```
+
+Fix: I added a new migration called 004_backfill_notes_content.sql. It copies the old note text from body to content wherever the content is empty. I didn't change migration 003 because it has already been applied in production. I also updated server/seed.js so that new sample notes are saved in the content column as well.
+
+After the fix: The test is now passing, and all 7 tests are successful.
+
+```
+✔ old notes keep their text after the migrations run
+
+tests 7, pass 7, fail 0
+```
