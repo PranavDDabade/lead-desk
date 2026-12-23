@@ -64,3 +64,29 @@ After the fix: The test is now passing, and all 7 tests are successful.
 
 tests 7, pass 7, fail 0
 ```
+
+## Problem 1: Late-Night Leads Were Missing from the Summary
+How I found it: I checked server/lib/digest.js, which handles the daily lead summary. I noticed that the end time had the IST timezone (+05:30), but the start time didn't. Because of this, it was using the server's local time.
+
+Cause: AWS Lambda uses UTC by default, not IST. So the daily summary was starting at 5:30 AM instead of midnight. This caused leads received between 12 AM and 5:30 AM to be missed.
+
+Test: I added a test in test/digest.test.js with leads from different times of the day. I also ran it in UTC to match the production environment, because the issue doesn't appear on my IST laptop.
+
+Before the fix: Leads received at 12 AM and 2 AM were missing.
+```
+✖ the summary covers the whole previous day in IST
+  -   '14 Jan, 12:00 AM',
+  -   '14 Jan, 2:00 AM',
+      '14 Jan, 11:59 PM'
+
+tests 8, pass 7, fail 1
+```
+
+Fix: I added +05:30 to the start time so both the start and end times follow IST, regardless of the server timezone.
+
+After the fix: All 8 tests are passing.
+``
+✔ the summary covers the whole previous day in IST
+
+tests 8, pass 8, fail 0
+``
