@@ -1,4 +1,4 @@
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+export const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const SALES_HEAD = 'sales-head@leaddesk.example';
 
 // The daily summary covers "yesterday" in India (IST).
