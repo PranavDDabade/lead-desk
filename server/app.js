@@ -8,9 +8,7 @@ const TEAMS = ['sales', 'accounts'];
 export function createApp({ db, mailer = createMailer(db), clock = () => new Date() } = {}) {
   const app = express();
   app.use(express.json());
-
-
-
+  
   function currentUser(req) {
     const id = Number(req.get('x-user-id'));
     if (!id) return null;
@@ -38,7 +36,7 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
     }
     const leadTeam = TEAMS.includes(team) ? team : 'sales';
 
-       // The unique index on submission_id makes the database ignore a repeat of the same form.
+    // The unique index on submission_id makes the database ignore a repeat of the same form.
     const submissionId = submission_id || null;
     const result = db
       .prepare(
@@ -63,7 +61,7 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
   });
 
   app.get('/api/stats', (req, res) => {
-       // Count in the database, because production runs several copies of the API.
+    // Count in the database, because production runs several copies of the API.
     const today = new Date(clock().getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
     const midnight = new Date(`${today}T00:00:00+05:30`).toISOString();
     const { count } = db.prepare('SELECT COUNT(*) AS count FROM leads WHERE created_at >= ?').get(midnight);
@@ -72,7 +70,7 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
 
   app.get('/api/leads', requireUser, (req, res) => {
     const scope = leadScope(req.user);
-        // One query for everything, because each query is a network round trip in production.
+    // One query for everything, because each query is a network round trip in production.
     const rows = db
       .prepare(
         `SELECT leads.*, users.name AS owner_name,
@@ -87,9 +85,9 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
 
   app.get('/api/leads/:id', requireUser, (req, res) => {
     const scope = leadScope(req.user);
-const lead = db
-  .prepare(`SELECT * FROM leads WHERE id = ? AND ${scope.where}`)
-  .get(Number(req.params.id), ...scope.params);
+    const lead = db
+      .prepare(`SELECT * FROM leads WHERE id = ? AND ${scope.where}`)
+      .get(Number(req.params.id), ...scope.params);
     if (!lead) return res.status(404).json({ error: 'Lead not found' });
 
     const notes = db
@@ -107,10 +105,10 @@ const lead = db
     const text = req.body?.text?.trim();
     if (!text) return res.status(400).json({ error: 'Note text is required' });
     const scope = leadScope(req.user);
-  const lead = db
-    .prepare(`SELECT id FROM leads WHERE id = ? AND ${scope.where}`)
-    .get(Number(req.params.id), ...scope.params);
-      if (!lead) return res.status(404).json({ error: 'Lead not found' });
+    const lead = db
+      .prepare(`SELECT id FROM leads WHERE id = ? AND ${scope.where}`)
+      .get(Number(req.params.id), ...scope.params);
+    if (!lead) return res.status(404).json({ error: 'Lead not found' });
 
     const result = db
       .prepare('INSERT INTO notes (lead_id, author_id, body, content) VALUES (?, ?, ?, ?)')
