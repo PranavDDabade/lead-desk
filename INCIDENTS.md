@@ -85,8 +85,36 @@ tests 8, pass 7, fail 1
 Fix: I added +05:30 to the start time so both the start and end times follow IST, regardless of the server timezone.
 
 After the fix: All 8 tests are passing.
-``
+```
 ✔ the summary covers the whole previous day in IST
 
 tests 8, pass 8, fail 0
-``
+```
+
+## Problem 2: "Leads Today" Count Was Resetting to Zero
+How I found it: I checked /api/stats in server/app.js, which provides the lead count for the Dashboard. I found that the count was stored in a variable called leadsToday instead of the database.
+
+Cause: Production runs multiple copies of the API, and each copy had its own count in memory. Whenever a new copy started, the count was reset to 0. Also, the day was changing according to UTC instead of IST.
+
+Test: I added two tests in test/stats.test.js. One checks that multiple API copies show the same lead count, and the other checks that the count starts fresh at midnight IST.
+
+Before the fix: Both tests were failing.
+```
+✖ every copy of the API shows the same leads today count
+  0 !== 1
+✖ leads today counts from midnight IST
+  0 !== 2
+
+tests 10, pass 8, fail 2
+```
+
+Fix: I removed the in-memory counter and updated /api/stats to count leads directly from the database using the IST day boundary. Now every API copy returns the same count.
+
+After the fix: All 10 tests are passing.
+
+```
+✔ every copy of the API shows the same leads today count
+✔ leads today counts from midnight IST
+
+tests 10, pass 10, fail 0
+```
