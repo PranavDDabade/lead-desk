@@ -143,3 +143,31 @@ After the fix: All 12 tests are passing.
 
 tests 12, pass 12, fail 0
 ```
+
+## Problem 6: Duplicate Leads and Thank-You Emails
+How I found it: The README mentioned that users with slow internet might click the Send button more than once. I checked web/src/EnquiryForm.jsx and found that the same submission_id was being sent every time, but the server was not checking for duplicates.
+
+Cause: The same form could be saved multiple times, and every submission was sending another thank-you email. The email was also being sent before saving the lead.
+
+Test: I added three tests in test/duplicates.test.js to check duplicate submissions, different forms and whether old duplicates are merged without losing their notes or owner.
+
+Before the fix: Two tests failed, while the second safety test passed.
+```
+✖ sending the same form twice saves one lead and sends one email
+  2 !== 1
+✖ the migration merges old duplicate leads and keeps their notes and owner
+
+tests 15, pass 13, fail 2
+```
+
+Fix: I added migration 005_unique_submission_id.sql to merge old duplicates and create a unique index. The server now saves the lead first and sends an email only for a new lead. I also disabled the Send button while the form is being submitted.
+
+After the fix: All 15 tests are passing.
+```
+✔ sending the same form twice saves one lead and sends one email
+✔ different forms are all saved
+✔ the migration merges old duplicate leads and keeps their notes and owner
+
+tests 15, pass 15, fail 0
+```
+Before deploying: Migration 005 deletes duplicate leads, so the database should be backed up first.
